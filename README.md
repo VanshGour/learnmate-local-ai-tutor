@@ -2,6 +2,14 @@
 
 A privacy-first, full-stack **Personalized Local AI Tutor** built for active recall, hierarchical syllabus tracking, Hybrid RAG retrieval, and SM-2 spaced repetition — keeping all study materials and learning analytics local on your machine.
 
+## Screenshots
+
+### Bento Study Dashboard & Active Recall Tutor
+![LearnMate Dashboard](docs/screenshots/dashboard.png)
+
+### Hybrid RAG Retrieval Inspector (BM25 + Dense Cosine + RRF)
+![Hybrid RAG Retrieval Inspector](docs/screenshots/rag-inspector.png)
+
 ## Architecture
 
 ```mermaid
