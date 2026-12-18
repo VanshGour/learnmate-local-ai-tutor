@@ -6,7 +6,7 @@ from typing import Any, Optional
 import httpx
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import IS_VERCEL, settings
 from app.models import AppSetting
 from app.services.rag import tokenize
 
@@ -50,8 +50,10 @@ def save_runtime_config(db: Session, updates: dict[str, Optional[str]]) -> Runti
 
 async def probe_ollama(ollama_base_url: str) -> tuple[bool, list[str]]:
     """Check if local Ollama daemon is reachable and return installed model names."""
+    if IS_VERCEL and ("localhost" in ollama_base_url or "127.0.0.1" in ollama_base_url):
+        return False, []
     try:
-        async with httpx.AsyncClient(timeout=1.5) as client:
+        async with httpx.AsyncClient(timeout=0.6) as client:
             resp = await client.get(f"{ollama_base_url}/api/tags")
             if resp.status_code == 200:
                 data = resp.json()

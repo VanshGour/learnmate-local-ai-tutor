@@ -38,6 +38,7 @@ from app.schemas import (
     TopicNodeOut,
     UrlIngestRequest,
 )
+from app.services.cache import cache
 from app.services.ingestion import (
     chunk_text,
     clean_whitespace,
@@ -76,6 +77,22 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+
+_serverless_bootstrapped = False
+
+
+@app.middleware("http")
+async def _ensure_serverless_db(request, call_next):
+    global _serverless_bootstrapped
+    if not _serverless_bootstrapped and not app.dependency_overrides:
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            seed_initial_workspace(db)
+        finally:
+            db.close()
+        _serverless_bootstrapped = True
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
@@ -161,6 +178,8 @@ async def _store_material_and_chunks(
     material.has_embeddings = 1 if embeddings else 0
     db.commit()
     db.refresh(material)
+    cache.invalidate_prefix("rag:")
+    cache.invalidate_prefix("progress:")
 
     created_syllabus: Optional[SyllabusOut] = None
     if auto_parse_syllabus:
@@ -243,7 +262,12 @@ async def _parse_material_into_syllabus(
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "app": settings.app_name}
+    return {"status": "ok", "app": settings.app_name, "cache": cache.stats()}
+
+
+@app.get("/api/cache/stats")
+def get_cache_stats():
+    return cache.stats()
 
 
 @app.get("/api/llm/status", response_model=LlmStatusOut)
@@ -447,6 +471,11 @@ async def ingest_file_material(
 
 @app.post("/api/rag/search", response_model=list[RagSearchHitOut])
 async def search_rag_chunks(payload: RagSearchRequest, db: Session = Depends(get_db)):
+    cache_key = f"rag:{payload.query.strip().lower()}:{payload.top_k}:{payload.material_id or 'all'}"
+    cached = cache.get_json(cache_key)
+    if cached is not None:
+        return [RagSearchHitOut(**item) for item in cached]
+
     config = get_runtime_config(db)
     query_embs = await embed_texts([payload.query], config)
     q_vec = query_embs[0] if query_embs else None
@@ -457,7 +486,7 @@ async def search_rag_chunks(payload: RagSearchRequest, db: Session = Depends(get
         top_k=payload.top_k,
         material_id=payload.material_id,
     )
-    return [
+    out = [
         RagSearchHitOut(
             chunk_id=h.chunk_id,
             material_id=h.material_id,
@@ -470,6 +499,8 @@ async def search_rag_chunks(payload: RagSearchRequest, db: Session = Depends(get
         )
         for h in hits
     ]
+    cache.set_json(cache_key, [item.model_dump() for item in out], ttl_seconds=120)
+    return out
 
 
 @app.get("/api/syllabi", response_model=list[SyllabusOut])
@@ -693,6 +724,7 @@ async def submit_answer(payload: SubmitAnswerRequest, db: Session = Depends(get_
     db.add(attempt)
     db.commit()
     db.refresh(attempt)
+    cache.invalidate_prefix("progress:")
 
     return AttemptFeedbackOut(
         attempt_id=attempt.id,
@@ -806,6 +838,10 @@ def get_practice_history(limit: int = 20, db: Session = Depends(get_db)):
 
 @app.get("/api/progress")
 def get_progress_summary(db: Session = Depends(get_db)):
+    cached = cache.get_json("progress:summary")
+    if cached is not None:
+        return cached
+
     top_modules = (
         db.query(Topic)
         .filter(Topic.parent_id.is_(None))
@@ -832,8 +868,8 @@ def get_progress_summary(db: Session = Depends(get_db)):
         round(sum(m.mastery_score for m in module_cards) / len(module_cards), 1) if module_cards else 0.0
     )
 
-    return {
-        "modules": module_cards,
+    summary_payload = {
+        "modules": [m.model_dump() for m in module_cards],
         "overall_mastery": overall_mastery,
         "total_attempts": len(attempts),
         "average_score": avg_score,
@@ -847,6 +883,8 @@ def get_progress_summary(db: Session = Depends(get_db)):
             for t in weak_topics
         ],
     }
+    cache.set_json("progress:summary", summary_payload, ttl_seconds=60)
+    return summary_payload
 
 
 @app.get("/api/revision", response_model=list[RevisionItemOut])
@@ -891,4 +929,6 @@ def reset_workspace(db: Session = Depends(get_db)):
     db.query(StudyMaterial).delete()
     db.commit()
     seed_initial_workspace(db)
+    cache.invalidate_prefix("rag:")
+    cache.invalidate_prefix("progress:")
     return {"status": "reset_complete"}

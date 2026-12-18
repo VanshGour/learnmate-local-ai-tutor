@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+DATA_DIR = Path("/tmp/learnmate_data") if IS_VERCEL else (BASE_DIR / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -12,6 +14,7 @@ class Settings(BaseSettings):
 
     app_name: str = "LearnMate — Personalized Local AI Tutor"
     database_url: str = f"sqlite:///{(DATA_DIR / 'learnmate.db').as_posix()}"
+    redis_url: str = os.getenv("REDIS_URL", "")
     ollama_base_url: str = "http://localhost:11434"
     default_chat_model: str = "llama3.1:8b"
     default_vision_model: str = "llama3.2-vision"

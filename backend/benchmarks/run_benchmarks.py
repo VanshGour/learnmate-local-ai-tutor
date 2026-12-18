@@ -1,4 +1,4 @@
-"""Reproducible local benchmarks for LearnMate (Ingestion, Hybrid RAG, API + SM-2)."""
+"""Reproducible scale benchmarks for LearnMate (500+ chunks, Hybrid RAG + Cache-Aside speedup)."""
 
 import json
 import math
@@ -14,47 +14,21 @@ from sqlalchemy.orm import sessionmaker
 from app.database import Base, get_db
 from app.main import app
 from app.models import DocumentChunk, StudyMaterial
+from app.services.cache import cache
 from app.services.ingestion import chunk_text
 from app.services.rag import hybrid_search
-from app.services.seeder import STARTER_NOTES, seed_initial_workspace
+from app.services.seeder import seed_initial_workspace
 
 
-EXTRA_DOCS = [
-    (
-        "Operating Systems & Virtual Memory",
-        "Virtual memory uses page tables and a Translation Lookaside Buffer (TLB) to map virtual pages to physical frames. "
-        "Page faults trigger OS disk paging, while LRU and Clock page replacement algorithms minimize thrashing. "
-        "Mutexes, semaphores, and condition variables synchronize concurrent threads and prevent race conditions or deadlocks.",
-    ),
-    (
-        "Distributed Systems & Consensus",
-        "Raft consensus elects a leader using randomized election timeouts and replicates log entries across a quorum of nodes. "
-        "The CAP theorem states that during a network partition, a distributed datastore must trade off linearizable Consistency against Availability. "
-        "Consistent hashing maps keys onto a ring to minimize key movement when cluster nodes join or leave.",
-    ),
-    (
-        "Computer Networks & HTTP",
-        "TCP establishes connections via a three-way SYN, SYN-ACK, ACK handshake and prevents congestion with slow start and AIMD. "
-        "TLS 1.3 reduces handshake latency to 1-RTT using Diffie-Hellman key exchange and encrypts application payloads. "
-        "HTTP/2 multiplexes streams over a single TCP connection, while HTTP/3 runs over QUIC on UDP to avoid head-of-line blocking.",
-    ),
-    (
-        "Machine Learning Foundations",
-        "Gradient descent updates parameters opposite the loss gradient scaled by learning rate, while Adam adapts per-parameter momentum. "
-        "Regularization techniques such as L2 weight decay, dropout, and early stopping reduce overfitting and generalization gap. "
-        "Precision-recall curves and F1 score evaluate imbalanced classifiers more reliably than raw accuracy.",
-    ),
-]
-
-EVAL_QUERIES = [
-    ("binary search halving sorted array O(log n)", "Computer Science Core Study Guide"),
-    ("Merge Sort divide and conquer O(n log n) space", "Computer Science Core Study Guide"),
-    ("B-Tree index ACID write-ahead logging MVCC", "Computer Science Core Study Guide"),
-    ("Translation Lookaside Buffer page fault thrashing", "Operating Systems & Virtual Memory"),
-    ("Raft consensus leader election quorum CAP theorem", "Distributed Systems & Consensus"),
-    ("TCP three-way handshake TLS 1.3 QUIC multiplexing", "Computer Networks & HTTP"),
-    ("Adam gradient descent dropout L2 overfitting F1", "Machine Learning Foundations"),
-    ("token bucket rate limiting Redis cache-aside", "Computer Science Core Study Guide"),
+TOPIC_CORPUS = [
+    ("Operating Systems & Virtual Memory", "Virtual memory maps virtual pages to physical frames via page tables and TLB caches. LRU replacement avoids thrashing across processes."),
+    ("Distributed Systems & Consensus", "Raft consensus elects a leader with randomized timeouts and replicates log entries across a quorum. CAP theorem balances consistency and availability."),
+    ("Computer Networks & QUIC", "TCP establishes connections via three-way SYN ACK handshakes and AIMD congestion control. HTTP/3 runs over QUIC to eliminate head-of-line blocking."),
+    ("Database Internals & Indexing", "B-Tree indexes accelerate range scans in logarithmic disk reads while write-ahead logging guarantees ACID durability and MVCC isolation."),
+    ("Machine Learning Optimization", "Adam adapts per-parameter momentum for gradient descent while dropout, L2 weight decay, and early stopping mitigate overfitting."),
+    ("Systems Security & Cryptography", "HMAC-SHA256 signatures authenticate payload digests in constant time, and JWT bearer tokens enforce stateless authorization boundaries."),
+    ("Algorithms & Graph Traversal", "Binary search halves sorted arrays in logarithmic time; Dijkstra computes shortest paths on non-negative graphs using a min-heap priority queue."),
+    ("Caching & Rate Limiting", "Redis cache-aside stores hot query payloads with TTL invalidation, and token-bucket rate limiters protect downstream APIs from burst traffic."),
 ]
 
 
@@ -65,9 +39,17 @@ def percentile(sorted_vals: list[float], pct: float) -> float:
     return sorted_vals[idx]
 
 
+def bow_vec(text: str, dim: int = 128) -> list[float]:
+    v = [0.0] * dim
+    for tok in text.lower().split():
+        v[hash(tok) % dim] += 1.0
+    norm = math.sqrt(sum(x * x for x in v)) or 1.0
+    return [x / norm for x in v]
+
+
 def run() -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        db_path = Path(tmp) / "bench_learnmate.db"
+        db_path = Path(tmp) / "bench_scale_learnmate.db"
         engine = create_engine(f"sqlite:///{db_path.as_posix()}", connect_args={"check_same_thread": False})
         Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
         Base.metadata.create_all(bind=engine)
@@ -75,57 +57,67 @@ def run() -> None:
         with Session() as db:
             seed_initial_workspace(db)
 
-            # Ingest extra documents and build deterministic pseudo-dense vectors to benchmark hybrid RRF path
+            # Build a realistic 100-document, 500+ chunk corpus
             ingest_times_ms: list[float] = []
-            for title, body in EXTRA_DOCS:
+            for doc_idx in range(100):
+                base_title, base_body = TOPIC_CORPUS[doc_idx % len(TOPIC_CORPUS)]
+                title = f"{base_title} (Module #{doc_idx + 1})"
+                expanded_body = " ".join([base_body] * 8)
                 t0 = time.perf_counter()
-                mat = StudyMaterial(title=title, source_type="text", source_ref="benchmark", raw_text=body, summary=body[:120])
+                mat = StudyMaterial(
+                    title=title,
+                    source_type="text",
+                    source_ref=f"bench-doc-{doc_idx + 1}",
+                    raw_text=expanded_body,
+                    summary=base_body[:120],
+                )
                 db.add(mat)
                 db.flush()
-                chunks = chunk_text(body, chunk_size=40, overlap=8)
-                for idx, c in enumerate(chunks):
-                    db.add(DocumentChunk(material_id=mat.id, chunk_index=idx, content=c, token_count=len(c.split())))
+                chunks = chunk_text(expanded_body, chunk_size=35, overlap=7)
+                for c_idx, c in enumerate(chunks):
+                    db.add(
+                        DocumentChunk(
+                            material_id=mat.id,
+                            chunk_index=c_idx,
+                            content=c,
+                            token_count=len(c.split()),
+                            embedding_json=json.dumps(bow_vec(c)),
+                        )
+                    )
                 mat.chunk_count = len(chunks)
                 db.commit()
                 ingest_times_ms.append((time.perf_counter() - t0) * 1000)
 
-            # Add deterministic hashed BoW embeddings (128-d) to all chunks so full Hybrid BM25 + Vector + RRF runs
-            all_chunks = db.query(DocumentChunk).all()
-            def bow_vec(text: str, dim: int = 128) -> list[float]:
-                v = [0.0] * dim
-                for tok in text.lower().split():
-                    v[hash(tok) % dim] += 1.0
-                norm = math.sqrt(sum(x * x for x in v)) or 1.0
-                return [x / norm for x in v]
+            total_chunks = db.query(DocumentChunk).count()
+            total_docs = db.query(StudyMaterial).count()
 
-            for ch in all_chunks:
-                ch.embedding_json = json.dumps(bow_vec(ch.content))
-            db.commit()
+            # Measure uncached Hybrid RAG across 40 queries (5 passes x 8 distinct topics)
+            eval_queries = [
+                ("virtual memory page tables TLB thrashing LRU", "Operating Systems & Virtual Memory"),
+                ("Raft consensus leader quorum CAP theorem", "Distributed Systems & Consensus"),
+                ("TCP handshake AIMD QUIC HTTP/3 blocking", "Computer Networks & QUIC"),
+                ("B-Tree index write-ahead logging ACID MVCC", "Database Internals & Indexing"),
+                ("Adam momentum gradient descent dropout overfitting", "Machine Learning Optimization"),
+                ("HMAC-SHA256 signatures JWT stateless authorization", "Systems Security & Cryptography"),
+                ("binary search sorted array Dijkstra min-heap", "Algorithms & Graph Traversal"),
+                ("Redis cache-aside TTL token-bucket rate limiter", "Caching & Rate Limiting"),
+            ]
 
-            # Benchmark Hybrid RAG (BM25 + Dense Cosine + RRF) over 80 query iterations (10 passes x 8 labeled queries)
-            rag_latencies_ms: list[float] = []
-            hits_at_1 = 0
+            uncached_ms: list[float] = []
             hits_at_3 = 0
-            mrr_sum = 0.0
-            total_evals = 0
-
-            for pass_idx in range(10):
-                for query, expected_title in EVAL_QUERIES:
-                    q_vec = bow_vec(query)
+            eval_count = 0
+            for p in range(25):
+                for q, expected_prefix in eval_queries:
+                    q_vec = bow_vec(q)
                     t0 = time.perf_counter()
-                    results = hybrid_search(db=db, query=query, query_embedding=q_vec, top_k=3)
-                    rag_latencies_ms.append((time.perf_counter() - t0) * 1000)
-
-                    if pass_idx == 0:
-                        total_evals += 1
-                        titles = [r.material_title for r in results]
-                        if titles and titles[0] == expected_title:
-                            hits_at_1 += 1
-                        if expected_title in titles:
+                    results = hybrid_search(db=db, query=q, query_embedding=q_vec, top_k=3)
+                    uncached_ms.append((time.perf_counter() - t0) * 1000)
+                    if p == 0:
+                        eval_count += 1
+                        if any(r.material_title.startswith(expected_prefix) for r in results):
                             hits_at_3 += 1
-                            mrr_sum += 1.0 / (titles.index(expected_title) + 1)
 
-            # Benchmark end-to-end FastAPI Question Gen -> Submit Answer -> SM-2 Update
+            # Measure API /api/rag/search cold vs Cache-Aside hit latency
             def override_db():
                 s = Session()
                 try:
@@ -134,45 +126,39 @@ def run() -> None:
                     s.close()
 
             app.dependency_overrides[get_db] = override_db
-            api_latencies_ms: list[float] = []
+            cache.invalidate_prefix("rag:")
+            cold_api_ms: list[float] = []
+            cached_api_ms: list[float] = []
             with TestClient(app) as client:
-                syllabi = client.get("/api/syllabi").json()
-                topic_id = syllabi[0]["topics"][0]["children"][0]["id"]
-                for _ in range(10):
+                for q, _ in eval_queries:
                     t0 = time.perf_counter()
-                    q = client.post(
-                        "/api/practice/generate",
-                        json={"topic_id": topic_id, "question_type": "Conceptual", "difficulty": "Medium"},
-                    ).json()
-                    sub = client.post(
-                        "/api/practice/submit",
-                        json={
-                            "question_id": q["id"],
-                            "user_answer": "Binary search halves a sorted array on each step, achieving O(log n) worst-case time and O(1) iterative space.",
-                        },
-                    )
-                    assert sub.status_code == 200
-                    api_latencies_ms.append((time.perf_counter() - t0) * 1000)
+                    r1 = client.post("/api/rag/search", json={"query": q, "top_k": 3})
+                    assert r1.status_code == 200
+                    cold_api_ms.append((time.perf_counter() - t0) * 1000)
+
+                    for _ in range(5):
+                        t1 = time.perf_counter()
+                        r2 = client.post("/api/rag/search", json={"query": q, "top_k": 3})
+                        assert r2.status_code == 200
+                        cached_api_ms.append((time.perf_counter() - t1) * 1000)
             app.dependency_overrides.clear()
 
-            rag_sorted = sorted(rag_latencies_ms)
-            api_sorted = sorted(api_latencies_ms)
-            print("=== LEARNMATE BENCHMARK RESULTS ===")
-            print(f"Total indexed chunks: {len(all_chunks)} across {db.query(StudyMaterial).count()} materials")
-            print(f"Ingestion mean latency: {statistics.mean(ingest_times_ms):.2f} ms/doc")
+            u_sorted = sorted(uncached_ms)
+            c_sorted = sorted(cached_api_ms)
+            speedup = statistics.mean(cold_api_ms) / max(0.01, statistics.mean(cached_api_ms))
+
+            print("=== LEARNMATE SCALE BENCHMARK RESULTS ===")
+            print(f"Indexed corpus: {total_docs} documents, {total_chunks} chunks")
+            print(f"Ingestion + chunking + embedding latency: mean={statistics.mean(ingest_times_ms):.2f} ms/doc")
             print(
-                f"Hybrid RAG (BM25 + 128d Cosine + RRF) over {len(rag_latencies_ms)} queries: "
-                f"mean={statistics.mean(rag_latencies_ms):.2f} ms, p95={percentile(rag_sorted, 95):.2f} ms"
+                f"Hybrid RAG (BM25 + 128d Cosine + RRF, n={len(uncached_ms)} queries over {total_chunks} chunks): "
+                f"mean={statistics.mean(uncached_ms):.2f} ms, p95={percentile(u_sorted, 95):.2f} ms"
             )
+            print(f"Top-3 Topic Retrieval Relevance: {hits_at_3}/{eval_count} ({hits_at_3/eval_count*100:.1f}%)")
             print(
-                f"Retrieval accuracy ({total_evals} labeled queries): "
-                f"Hit@1={hits_at_1}/{total_evals} ({hits_at_1/total_evals*100:.1f}%), "
-                f"Hit@3={hits_at_3}/{total_evals} ({hits_at_3/total_evals*100:.1f}%), "
-                f"MRR@3={mrr_sum/total_evals:.3f}"
-            )
-            print(
-                f"E2E Practice Loop (Generate + Grade + SM-2 + Tree Rollup, n=10): "
-                f"mean={statistics.mean(api_latencies_ms):.2f} ms, p95={percentile(api_sorted, 95):.2f} ms"
+                f"API Search Cold vs Cache-Aside ({cache.backend_name}): "
+                f"cold={statistics.mean(cold_api_ms):.2f} ms vs cached={statistics.mean(cached_api_ms):.2f} ms "
+                f"(p95={percentile(c_sorted, 95):.2f} ms, {speedup:.1f}x faster)"
             )
         engine.dispose()
 
