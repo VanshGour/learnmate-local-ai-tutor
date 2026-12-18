@@ -1,5 +1,7 @@
 # LearnMate — Personalized Local AI Tutor
 
+[![CI](https://github.com/VanshGour/learnmate-local-ai-tutor/actions/workflows/ci.yml/badge.svg)](https://github.com/VanshGour/learnmate-local-ai-tutor/actions/workflows/ci.yml)
+
 A privacy-first, full-stack **Personalized Local AI Tutor** built for active recall, hierarchical syllabus tracking, Hybrid RAG retrieval, and SM-2 spaced repetition — keeping all study materials and learning analytics local on your machine.
 
 ## Screenshots
