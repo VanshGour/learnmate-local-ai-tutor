@@ -69,6 +69,16 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
+## Measured Benchmarks
+Reproducible via `cd backend && python -m benchmarks.run_benchmarks`:
+
+| Benchmark | Result |
+| :--- | :--- |
+| Document Chunking & SQLite Ingestion (`5` materials, `12` chunks) | **3.43 ms/doc** mean |
+| Hybrid RAG Retrieval (BM25 + 128d Cosine + RRF, `80` queries) | **1.80 ms** mean / **2.41 ms** p95 |
+| Retrieval Accuracy (`8` labeled CS queries) | **100.0% Hit@1** (`8/8`), **100.0% Hit@3**, **1.000 MRR@3** |
+| E2E Practice Loop (Generate + Grade + SM-2 + Tree Rollup, `n=10`, offline fallback incl. Ollama probe) | **5.40 s** mean / **5.49 s** p95 |
+
 ## Resume Highlights (SDE + AI Engineer)
 - **Custom Hybrid RAG Pipeline (No Framework Bloat)**: Implemented overlapping document chunking, pure-Python BM25 lexical scoring, dense vector cosine similarity via local embeddings, and Reciprocal Rank Fusion (RRF) inside SQLite.
 - **Privacy-First Local AI Orchestration**: Integrated Ollama native `/api/chat` and `/api/embed` endpoints with structured JSON schema enforcement, vision-model note transcription (`llama3.2-vision`), and deterministic heuristic fallback.
