@@ -29,11 +29,11 @@ flowchart LR
 ```
 
 ## Tech Stack (Lean & High-Signal)
-- **Backend**: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite
+- **Backend & Caching**: Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite, Redis (Cache-Aside with TTL fallback)
 - **AI / Retrieval**: Custom Hybrid RAG (BM25 + Dense Embeddings via Ollama `/api/embed` fused with Reciprocal Rank Fusion), Structured JSON LLM orchestration (`Ollama` Llama 3.1 / Qwen / Vision models + OpenAI-compatible + deterministic offline fallback)
 - **Algorithms**: SuperMemo-2 (SM-2) Spaced Repetition scheduler, recursive adjacency-list syllabus tree with bottom-up mastery propagation
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons
-- **Testing**: `pytest` unit + FastAPI integration tests, `tsc -b` + Vite production build verification
+- **Testing & Deployment**: `pytest` unit + integration tests, `tsc -b` + Vite production build, GitHub Actions CI, Docker Compose, Vercel Services
 
 ## Quick Start (Local Development)
 
