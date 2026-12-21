@@ -12,6 +12,7 @@ backend/data/
 *.sqlite3
 .env
 .env.*
+!.env.example
 
 # Node / Frontend
 frontend/node_modules/
