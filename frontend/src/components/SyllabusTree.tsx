@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, Circle, CheckCircle2 } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Syllabus, TopicNode } from '../types';
 
 interface SyllabusTreeProps {
@@ -29,10 +29,10 @@ export const SyllabusTree: React.FC<SyllabusTreeProps> = ({
     return (
       <div key={node.id} className="select-none">
         <div
-          className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-sm transition cursor-pointer ${
+          className={`group flex cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-[13px] transition ${
             isSelected
-              ? 'bg-indigo-50 text-indigo-700 font-semibold'
-              : 'text-slate-700 hover:bg-slate-100'
+              ? 'bg-teal-900/6 font-semibold text-teal-900'
+              : 'text-zinc-700 hover:bg-[#F3F1EB] hover:text-zinc-950'
           }`}
           style={{ paddingLeft: `${depth * 14 + 8}px` }}
           onClick={() => {
@@ -43,29 +43,35 @@ export const SyllabusTree: React.FC<SyllabusTreeProps> = ({
             }
           }}
         >
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-2">
             {hasChildren ? (
-              <span className="text-slate-400">
-                {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              <span className="text-zinc-400">
+                {isCollapsed ? (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
               </span>
-            ) : isSelected ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
             ) : (
-              <Circle className="h-3 w-3 shrink-0 text-slate-300" />
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  isSelected ? 'bg-teal-700' : 'bg-zinc-300 group-hover:bg-zinc-400'
+                }`}
+              />
             )}
             <span className="truncate">
-              {node.code ? `${node.code} ` : ''}
+              {node.code ? <span className="font-mono-num mr-1.5 text-[11px] text-zinc-400">{node.code}</span> : null}
               {node.title}
             </span>
           </div>
           {!compact && (
             <span
-              className={`ml-2 shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
+              className={`font-mono-num ml-2 shrink-0 text-[11px] font-medium ${
                 node.mastery_score >= 70
-                  ? 'bg-emerald-50 text-emerald-700'
+                  ? 'text-teal-700'
                   : node.mastery_score >= 40
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-slate-100 text-slate-500'
+                    ? 'text-amber-700'
+                    : 'text-zinc-400'
               }`}
             >
               {Math.round(node.mastery_score)}%
@@ -84,7 +90,7 @@ export const SyllabusTree: React.FC<SyllabusTreeProps> = ({
 
   if (syllabi.length === 0) {
     return (
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-zinc-500">
         No syllabus yet. Import study material to auto-generate a topic hierarchy.
       </p>
     );
@@ -99,12 +105,12 @@ export const SyllabusTree: React.FC<SyllabusTreeProps> = ({
             <button
               type="button"
               onClick={() => toggle(`syl-${syl.id}`)}
-              className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-100"
+              className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold text-zinc-900 hover:bg-[#F3F1EB]"
             >
               {isSylCollapsed ? (
-                <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronRight className="h-3.5 w-3.5 text-zinc-400" />
               ) : (
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
               )}
               <span className="truncate">{syl.title}</span>
             </button>

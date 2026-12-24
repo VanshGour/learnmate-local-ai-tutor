@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
   BookOpen,
-  Bot,
   CalendarDays,
   Camera,
   ChevronRight,
@@ -12,10 +11,8 @@ import {
   Home,
   Lightbulb,
   Link2,
-  ListChecks,
   RefreshCw,
   Settings,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import { api } from './api';
@@ -209,7 +206,7 @@ export function App() {
       const res = await api.submitAnswer(activeQuestion.id, answerText.trim());
       setFeedback(res);
       await refreshAll();
-      notify(`Graded ${res.score}/10 • Next review in ${res.interval_days}d`);
+      notify(`Graded ${res.score}/10 · Next review in ${res.interval_days}d`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Grading failed');
     } finally {
@@ -224,7 +221,7 @@ export function App() {
     try {
       const res = await api.ingestFile(file, { auto_parse_syllabus: true });
       await refreshAll();
-      notify(`Imported "${res.material.title}" (${res.material.chunk_count} chunks indexed)`);
+      notify(`Imported "${res.material.title}" (${res.material.chunk_count} chunks)`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'File upload failed');
     } finally {
@@ -244,28 +241,26 @@ export function App() {
   ];
 
   const urgencyDot: Record<RevisionItem['urgency'], string> = {
-    overdue: 'bg-red-500',
-    today: 'bg-red-500',
-    soon: 'bg-amber-400',
-    scheduled: 'bg-emerald-500',
+    overdue: 'bg-red-600',
+    today: 'bg-red-600',
+    soon: 'bg-amber-500',
+    scheduled: 'bg-teal-600',
   };
 
   const renderPracticeCard = () => (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-            <ListChecks className="h-4 w-4" />
-          </div>
-          <h2 className="text-base font-semibold text-slate-900">Practice Question</h2>
+    <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
+        <div>
+          <h2 className="text-sm font-semibold text-zinc-900">Practice Question</h2>
           {selectedTopic && (
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-              {selectedTopic.code} {selectedTopic.title}
-            </span>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              <span className="font-mono-num mr-1 text-zinc-400">{selectedTopic.code}</span>
+              {selectedTopic.title}
+            </p>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <select
             value={questionType}
             onChange={(e) => {
@@ -273,7 +268,7 @@ export function App() {
               setQuestionType(next);
               void handleGenerateQuestion(next);
             }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-2.5 py-1 text-xs font-medium text-zinc-700 focus:border-teal-700 focus:outline-none"
           >
             <option value="Conceptual">Conceptual</option>
             <option value="Applied">Applied</option>
@@ -284,7 +279,7 @@ export function App() {
           <select
             value={difficulty}
             onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-2 py-1 text-xs font-medium text-zinc-600 focus:border-teal-700 focus:outline-none"
           >
             <option value="Easy">Easy</option>
             <option value="Medium">Medium</option>
@@ -296,7 +291,7 @@ export function App() {
             disabled={generating || !selectedTopicId}
             onClick={() => void handleGenerateQuestion()}
             title="Generate fresh question"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DCD9D0] px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-[#FAF9F6] disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${generating ? 'animate-spin' : ''}`} />
             New
@@ -306,21 +301,20 @@ export function App() {
 
       {activeQuestion ? (
         <>
-          <div className="mb-3 rounded-xl bg-slate-50/80 p-3.5">
-            <p className="text-sm font-medium leading-relaxed text-slate-800">
-              <span className="mr-1.5 font-semibold text-indigo-600">Q.</span>
+          <div className="mb-3.5 border-l-2 border-teal-700 bg-[#FAF9F6] px-4 py-3">
+            <p className="font-serif-editorial text-[16px] leading-snug font-medium text-zinc-900">
               {activeQuestion.prompt}
             </p>
             {activeQuestion.source_citations.length > 0 && (
-              <p className="mt-2 text-[11px] text-slate-400">
-                Grounded in: {activeQuestion.source_citations[0].material_title}
+              <p className="mt-1.5 text-[11px] text-zinc-400">
+                Source: {activeQuestion.source_citations[0].material_title}
               </p>
             )}
           </div>
 
           {showHint && activeQuestion.hint && (
-            <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
-              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-950">
+              <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
               <span>{activeQuestion.hint}</span>
             </div>
           )}
@@ -330,30 +324,30 @@ export function App() {
             value={answerText}
             onChange={(e) => setAnswerText(e.target.value)}
             placeholder="Write your answer here..."
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-lg border border-[#DCD9D0] bg-white px-3.5 py-2.5 text-sm text-zinc-800 placeholder:text-zinc-400 focus:border-teal-700 focus:outline-none"
           />
 
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={submitting || !answerText.trim()}
               onClick={handleSubmitAnswer}
-              className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-teal-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-900 disabled:opacity-45"
             >
               {submitting ? 'Grading...' : 'Submit Answer'}
             </button>
             <button
               type="button"
               onClick={() => setShowHint((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCD9D0] bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-[#FAF9F6]"
             >
-              <Lightbulb className="h-4 w-4 text-slate-500" />
+              <Lightbulb className="h-3.5 w-3.5 text-zinc-500" />
               {showHint ? 'Hide Hint' : 'Show Hint'}
             </button>
           </div>
         </>
       ) : (
-        <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+        <div className="rounded-lg border border-dashed border-[#DCD9D0] p-6 text-center text-xs text-zinc-500">
           Select any topic from Your Syllabus to generate an active-recall question.
         </div>
       )}
@@ -361,21 +355,16 @@ export function App() {
   );
 
   const renderFeedbackCard = () => (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-            <Bot className="h-4 w-4" />
-          </div>
-          <h3 className="text-base font-semibold text-slate-900">AI Feedback</h3>
-        </div>
+    <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
+      <div className="mb-3 flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
+        <h3 className="text-sm font-semibold text-zinc-900">AI Feedback</h3>
         {feedback && (
           <span
-            className={`rounded-lg px-2.5 py-0.5 text-xs font-bold ${
+            className={`font-mono-num rounded-md px-2 py-0.5 text-xs font-semibold ${
               feedback.score >= 7.5
-                ? 'bg-emerald-50 text-emerald-700'
+                ? 'bg-teal-50 text-teal-800'
                 : feedback.score >= 5
-                  ? 'bg-amber-50 text-amber-700'
+                  ? 'bg-amber-50 text-amber-800'
                   : 'bg-red-50 text-red-700'
             }`}
           >
@@ -386,65 +375,62 @@ export function App() {
 
       {feedback ? (
         <div className="space-y-3">
-          <p className="text-sm leading-relaxed text-slate-600">{feedback.feedback}</p>
+          <p className="text-[13px] leading-relaxed text-zinc-700">{feedback.feedback}</p>
 
-          {feedback.strengths.length > 0 && (
+          {(feedback.strengths.length > 0 || feedback.missing_concepts.length > 0) && (
             <div className="flex flex-wrap gap-1.5">
               {feedback.strengths.map((s, i) => (
                 <span
-                  key={i}
-                  className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
+                  key={`s-${i}`}
+                  className="rounded border border-teal-200 bg-teal-50/70 px-2 py-0.5 text-[11px] font-medium text-teal-900"
                 >
-                  ✓ {s}
+                  {s}
                 </span>
               ))}
-            </div>
-          )}
-
-          {feedback.missing_concepts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
               {feedback.missing_concepts.map((m, i) => (
                 <span
-                  key={i}
-                  className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700"
+                  key={`m-${i}`}
+                  className="rounded border border-amber-200 bg-amber-50/70 px-2 py-0.5 text-[11px] font-medium text-amber-900"
                 >
-                  Gap: {m}
+                  Missing: {m}
                 </span>
               ))}
             </div>
           )}
 
           {feedback.follow_up_tip && (
-            <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
-              <strong className="text-slate-700">Tip:</strong> {feedback.follow_up_tip}
+            <p className="border-t border-[#EFECE4] pt-2.5 text-xs text-zinc-500">
+              <strong className="font-medium text-zinc-700">Next step:</strong> {feedback.follow_up_tip}
             </p>
           )}
         </div>
       ) : (
-        <p className="text-sm text-slate-400">
-          Submit an answer to receive rubric-based AI critique, knowledge-gap detection, and SM-2 scheduling.
+        <p className="text-xs text-zinc-400">
+          Submit an answer to receive rubric-based critique, gap detection, and SM-2 scheduling.
         </p>
       )}
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F5F7FB] text-slate-900">
-      {/* Left Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200/80 bg-white px-4 py-5 md:flex">
-        <div className="mb-7 flex items-center gap-2.5 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-            <BookOpen className="h-5 w-5" />
+    <div className="flex min-h-screen bg-[#F8F7F4] text-zinc-900">
+      {/* Warm Editorial Left Rail */}
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-[#E5E3DC] bg-[#F3F1EB] px-3.5 py-5 md:flex">
+        <div className="mb-6 flex items-center gap-2.5 px-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white">
+            <BookOpen className="h-4 w-4" />
           </div>
           <div>
-            <span className="text-lg font-bold tracking-tight text-slate-900">LearnMate</span>
-            <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              Local AI Tutor
+            <span className="font-serif-editorial text-lg font-semibold tracking-tight text-zinc-950">
+              LearnMate
+            </span>
+            <p className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+              Study Workspace
             </p>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1">
+        <nav className="flex-1 space-y-0.5">
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -452,83 +438,78 @@ export function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
                   active
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-white font-semibold text-zinc-950 shadow-2xs ring-1 ring-[#E5E3DC]'
+                    : 'font-medium text-zinc-600 hover:bg-[#EAE7DF] hover:text-zinc-900'
                 }`}
               >
-                <span className={active ? 'text-indigo-600' : 'text-slate-400'}>{item.icon}</span>
+                <span className={active ? 'text-teal-800' : 'text-zinc-400'}>{item.icon}</span>
                 {item.label}
               </button>
             );
           })}
         </nav>
 
-        <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
-          <p className="text-[11px] font-semibold text-slate-700">100% Private Local Storage</p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            SQLite + Hybrid RAG + SM-2 stays on your machine.
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab('settings')}
+          className="mt-4 flex items-center gap-2 rounded-lg border border-[#E2DFD6] bg-white/70 px-3 py-2 text-left transition hover:bg-white"
+        >
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              llmStatus?.ollama_reachable
+                ? 'bg-teal-600'
+                : llmStatus?.mode === 'openai_compatible'
+                  ? 'bg-zinc-800'
+                  : 'bg-amber-500'
+            }`}
+          />
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[11px] font-semibold text-zinc-800">
+              {llmStatus?.ollama_reachable ? llmStatus.active_model : 'Offline Heuristic'}
+            </p>
+            <p className="truncate text-[10px] text-zinc-500">
+              {llmStatus?.ollama_reachable ? 'Ollama local' : 'Configure model'}
+            </p>
+          </div>
+        </button>
       </aside>
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-6 py-3.5 backdrop-blur-xs">
-          <div className="flex items-center gap-3">
-            <h1 className="text-base font-semibold text-slate-900 capitalize">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E3DC] bg-[#F8F7F4]/95 px-6 py-3.5 backdrop-blur-xs">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-sm font-semibold text-zinc-900">
               {navItems.find((n) => n.id === activeTab)?.label ?? 'Dashboard'}
             </h1>
             {selectedTopic && activeTab === 'dashboard' && (
-              <span className="hidden items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 sm:inline-flex">
-                <Sparkles className="h-3 w-3" />
-                Active: {selectedTopic.code} {selectedTopic.title}
-              </span>
+              <>
+                <span className="text-zinc-300">/</span>
+                <span className="text-xs font-medium text-zinc-500">
+                  <span className="font-mono-num mr-1 text-zinc-400">{selectedTopic.code}</span>
+                  {selectedTopic.title}
+                </span>
+              </>
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('settings')}
-            className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-left transition hover:bg-slate-50"
-          >
-            <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                llmStatus?.ollama_reachable
-                  ? 'bg-emerald-500'
-                  : llmStatus?.mode === 'openai_compatible'
-                    ? 'bg-indigo-500'
-                    : 'bg-amber-400'
-              }`}
-            />
-            <div className="leading-tight">
-              <p className="text-xs font-semibold text-slate-800">
-                {llmStatus?.ollama_reachable
-                  ? 'Running locally'
-                  : llmStatus?.mode === 'openai_compatible'
-                    ? 'API Connected'
-                    : 'Local Heuristic Mode'}
-              </p>
-              <p className="text-[11px] text-slate-500">
-                {llmStatus?.ollama_reachable
-                  ? `${llmStatus.active_model} (Local)`
-                  : 'Connect Ollama in Settings'}
-              </p>
-            </div>
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="font-mono-num hidden rounded-md border border-[#E5E3DC] bg-white px-2.5 py-1 text-[11px] text-zinc-600 sm:inline-block">
+              {materials.length} {materials.length === 1 ? 'source' : 'sources'} · {progress?.overall_mastery ?? 0}% mastery
+            </span>
+          </div>
         </header>
 
         {/* Mobile Nav */}
-        <div className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-4 py-2 md:hidden">
+        <div className="flex gap-1 overflow-x-auto border-b border-[#E5E3DC] bg-white px-4 py-2 md:hidden">
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium ${
-                activeTab === item.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600'
+              className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium ${
+                activeTab === item.id ? 'bg-zinc-900 text-white' : 'text-zinc-600'
               }`}
             >
               {item.label}
@@ -536,20 +517,17 @@ export function App() {
           ))}
         </div>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-5 sm:p-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 p-5 sm:p-6">
           {activeTab === 'dashboard' && (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              {/* Left / Center Bento Column */}
+              {/* Left / Primary Column */}
               <div className="space-y-5 lg:col-span-7">
-                {/* Add Your Study Material */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                      <FileText className="h-5 w-5" />
-                    </div>
+                {/* Compact Study Material Import Strip */}
+                <div className="rounded-xl border border-[#E5E3DC] bg-white p-4">
+                  <div className="mb-3 flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900">Add Your Study Material</h2>
-                      <p className="text-xs text-slate-500">Import PDF, image, URL or paste text</p>
+                      <h2 className="text-sm font-semibold text-zinc-900">Add Study Material</h2>
+                      <p className="text-xs text-zinc-500">Import PDF, notes, web article, or photo</p>
                     </div>
                   </div>
 
@@ -561,62 +539,58 @@ export function App() {
                     className="hidden"
                   />
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <button
                       type="button"
                       disabled={uploadingFile}
                       onClick={() => fileInputRef.current?.click()}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-4 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100/70"
+                      className="flex items-center justify-center gap-2 rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-2.5 text-xs font-medium text-white transition hover:bg-zinc-800"
                     >
-                      <Upload className="h-5 w-5" />
+                      <Upload className="h-3.5 w-3.5" />
                       {uploadingFile ? 'Indexing...' : 'Upload File'}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setTextModalOpen(true)}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-4 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="flex items-center justify-center gap-2 rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-[#F1EFEA]"
                     >
-                      <FileText className="h-5 w-5 text-slate-600" />
+                      <FileText className="h-3.5 w-3.5 text-zinc-500" />
                       Paste Text
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setUrlModalOpen(true)}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-4 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="flex items-center justify-center gap-2 rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-[#F1EFEA]"
                     >
-                      <Link2 className="h-5 w-5 text-slate-600" />
+                      <Link2 className="h-3.5 w-3.5 text-zinc-500" />
                       Add URL
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setPhotoModalOpen(true)}
-                      className="flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-4 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="flex items-center justify-center gap-2 rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-3 py-2.5 text-xs font-medium text-zinc-800 transition hover:bg-[#F1EFEA]"
                     >
-                      <Camera className="h-5 w-5 text-slate-600" />
-                      Take Photo
+                      <Camera className="h-3.5 w-3.5 text-zinc-500" />
+                      Photo
                     </button>
                   </div>
                 </div>
 
-                {/* Practice Question */}
                 {renderPracticeCard()}
 
-                {/* Your Progress */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+                {/* Progress Rings */}
+                <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-indigo-600" />
-                      <h2 className="text-base font-semibold text-slate-900">Your Progress</h2>
-                    </div>
+                    <h2 className="text-sm font-semibold text-zinc-900">Your Progress</h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('progress')}
-                      className="inline-flex items-center gap-0.5 text-xs font-medium text-slate-500 hover:text-indigo-600"
+                      className="inline-flex items-center gap-0.5 text-xs font-medium text-zinc-500 hover:text-zinc-900"
                     >
-                      Details <ChevronRight className="h-3.5 w-3.5" />
+                      Breakdown <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
@@ -633,21 +607,21 @@ export function App() {
                 </div>
               </div>
 
-              {/* Right Bento Column */}
+              {/* Right Column */}
               <div className="space-y-5 lg:col-span-5">
-                {/* Your Syllabus */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-base font-semibold text-slate-900">Your Syllabus</h2>
+                {/* Syllabus Tree */}
+                <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
+                  <div className="mb-3 flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
+                    <h2 className="text-sm font-semibold text-zinc-900">Syllabus</h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('syllabus')}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                      className="text-xs font-medium text-teal-800 hover:text-teal-950"
                     >
                       Manage
                     </button>
                   </div>
-                  <div className="max-h-64 overflow-y-auto pr-1">
+                  <div className="max-h-60 overflow-y-auto pr-1">
                     <SyllabusTree
                       syllabi={syllabi}
                       selectedTopicId={selectedTopicId}
@@ -657,38 +631,34 @@ export function App() {
                   </div>
                 </div>
 
-                {/* AI Feedback */}
                 {renderFeedbackCard()}
 
                 {/* Revision Schedule */}
-                <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-                  <div className="mb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CalendarDays className="h-4 w-4 text-indigo-600" />
-                      <h2 className="text-base font-semibold text-slate-900">Revision Schedule</h2>
-                    </div>
+                <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
+                  <div className="mb-3 flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
+                    <h2 className="text-sm font-semibold text-zinc-900">Revision Queue</h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('revision')}
-                      className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                      className="text-xs font-medium text-teal-800 hover:text-teal-950"
                     >
                       Full Queue
                     </button>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="divide-y divide-[#EFECE4]">
                     {revisionItems.slice(0, 4).map((item) => (
                       <button
                         key={item.topic_id}
                         type="button"
                         onClick={() => void handlePracticeById(item.topic_id)}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm transition hover:bg-slate-50"
+                        className="flex w-full items-center justify-between py-2 text-left text-[13px] transition hover:bg-[#FAF9F6]"
                       >
                         <div className="flex min-w-0 items-center gap-2.5">
-                          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${urgencyDot[item.urgency]}`} />
-                          <span className="truncate font-medium text-slate-700">{item.title}</span>
+                          <span className={`h-2 w-2 shrink-0 rounded-full ${urgencyDot[item.urgency]}`} />
+                          <span className="truncate font-medium text-zinc-800">{item.title}</span>
                         </div>
-                        <span className="ml-3 shrink-0 text-xs font-medium text-slate-500">
+                        <span className="font-mono-num ml-3 shrink-0 text-[11px] text-zinc-500">
                           {item.due_label}
                         </span>
                       </button>
@@ -713,13 +683,13 @@ export function App() {
           )}
 
           {activeTab === 'practice' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-7">
                 {renderPracticeCard()}
                 {renderFeedbackCard()}
               </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5">
-                <h3 className="mb-3 text-base font-semibold text-slate-900">Select Topic</h3>
+              <div className="rounded-xl border border-[#E5E3DC] bg-white p-5 lg:col-span-5">
+                <h3 className="mb-3 text-sm font-semibold text-zinc-900">Select Topic</h3>
                 <SyllabusTree
                   syllabi={syllabi}
                   selectedTopicId={selectedTopicId}
@@ -797,9 +767,8 @@ export function App() {
         onClose={() => setViewingMaterial(null)}
       />
 
-      {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+        <div className="fixed right-5 bottom-5 z-50 rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
           {toast}
         </div>
       )}
