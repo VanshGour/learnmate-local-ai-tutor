@@ -144,14 +144,14 @@ export function App() {
         if (latest.feedback) {
           setFeedback(latest.feedback);
         }
-      } catch (err) {
-        console.error('Initialization failed:', err);
+      } catch {
+        if (mounted) notify('Could not load your study desk. Check the local server and reload.');
       }
     })();
     return () => {
       mounted = false;
     };
-  }, [refreshAll]);
+  }, [notify, refreshAll]);
 
   const selectedTopic = useMemo(
     () => findTopicById(syllabi, selectedTopicId),
@@ -231,7 +231,7 @@ export function App() {
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <Home className="h-4 w-4" /> },
+    { id: 'dashboard', label: 'Study desk', icon: <Home className="h-4 w-4" /> },
     { id: 'syllabus', label: 'My Syllabus', icon: <BookOpen className="h-4 w-4" /> },
     { id: 'practice', label: 'Practice', icon: <ClipboardList className="h-4 w-4" /> },
     { id: 'progress', label: 'Progress', icon: <BarChart3 className="h-4 w-4" /> },
@@ -251,7 +251,7 @@ export function App() {
     <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE4] pb-3">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900">Practice Question</h2>
+          <h2 className="text-sm font-semibold text-zinc-900">Practice question</h2>
           {selectedTopic && (
             <p className="mt-0.5 text-xs text-zinc-500">
               <span className="font-mono-num mr-1 text-zinc-400">{selectedTopic.code}</span>
@@ -262,7 +262,7 @@ export function App() {
 
         <div className="flex items-center gap-1.5">
           <select
-            value={questionType}
+            aria-label="Question type" value={questionType}
             onChange={(e) => {
               const next = e.target.value as QuestionType;
               setQuestionType(next);
@@ -277,7 +277,7 @@ export function App() {
           </select>
 
           <select
-            value={difficulty}
+            aria-label="Difficulty" value={difficulty}
             onChange={(e) => setDifficulty(e.target.value as Difficulty)}
             className="rounded-lg border border-[#DCD9D0] bg-[#FAF9F6] px-2 py-1 text-xs font-medium text-zinc-600 focus:border-teal-700 focus:outline-none"
           >
@@ -357,7 +357,7 @@ export function App() {
   const renderFeedbackCard = () => (
     <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
       <div className="mb-3 flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
-        <h3 className="text-sm font-semibold text-zinc-900">AI Feedback</h3>
+        <h3 className="text-sm font-semibold text-zinc-900">Answer feedback</h3>
         {feedback && (
           <span
             className={`font-mono-num rounded-md px-2 py-0.5 text-xs font-semibold ${
@@ -406,14 +406,14 @@ export function App() {
         </div>
       ) : (
         <p className="text-xs text-zinc-400">
-          Submit an answer to receive rubric-based critique, gap detection, and SM-2 scheduling.
+          Submit an answer to see what you got right and what to review.
         </p>
       )}
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8F7F4] text-zinc-900">
+    <div className="study flex min-h-screen bg-[#F8F7F4] text-zinc-900">
       {/* Warm Editorial Left Rail */}
       <aside className="hidden w-56 shrink-0 flex-col border-r border-[#E5E3DC] bg-[#F3F1EB] px-3.5 py-5 md:flex">
         <div className="mb-6 flex items-center gap-2.5 px-2">
@@ -425,7 +425,7 @@ export function App() {
               LearnMate
             </span>
             <p className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
-              Study Workspace
+              Local tutor
             </p>
           </div>
         </div>
@@ -435,7 +435,7 @@ export function App() {
             const active = activeTab === item.id;
             return (
               <button
-                key={item.id}
+                key={item.id} aria-current={activeTab === item.id ? 'page' : undefined}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
@@ -505,7 +505,7 @@ export function App() {
         <div className="flex gap-1 overflow-x-auto border-b border-[#E5E3DC] bg-white px-4 py-2 md:hidden">
           {navItems.map((item) => (
             <button
-              key={item.id}
+              key={item.id} aria-current={activeTab === item.id ? 'page' : undefined}
               type="button"
               onClick={() => setActiveTab(item.id)}
               className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium ${
@@ -523,14 +523,24 @@ export function App() {
               {/* Left / Primary Column */}
               <div className="space-y-5 lg:col-span-7">
                 {/* Compact Study Material Import Strip */}
-                <div className="rounded-xl border border-[#E5E3DC] bg-white p-4">
+                <div className="import-panel rounded-xl border border-[#E5E3DC] bg-white p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <div>
-                      <h2 className="text-sm font-semibold text-zinc-900">Add Study Material</h2>
-                      <p className="text-xs text-zinc-500">Import PDF, notes, web article, or photo</p>
+                      <h2 className="text-sm font-semibold text-zinc-900">Add study material</h2>
+                      <p className="text-xs text-zinc-500">Choose a source to add to your library.</p>
                     </div>
                   </div>
 
+                  <svg className="bookplate" aria-hidden="true" viewBox="0 0 180 90" fill="none" stroke="currentColor" strokeWidth="1.6">
+                    <circle cx="108" cy="39" r="29" fill="#f0c579" stroke="none" />
+                    <g fill="#194c43">
+                      <path d="M12 55 74 81 161 58 97 36Z" />
+                      <path d="M25 53 76 74 150 54 150 44 94 28 25 41Z" />
+                      <path d="M76 67 Q67 50 22 39 L90 21 Q133 26 151 45Z" />
+                      <path d="M76 67 Q80 49 151 45 L103 29 Q54 31 42 47Z" />
+                    </g>
+                    <path d="M76 67V74M86 60Q99 53 136 47M92 54Q104 49 128 46M35 38L77 28" />
+                  </svg>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -584,7 +594,7 @@ export function App() {
                 {/* Progress Rings */}
                 <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-zinc-900">Your Progress</h2>
+                    <h2 className="text-sm font-semibold text-zinc-900">Your progress</h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('progress')}
@@ -595,6 +605,9 @@ export function App() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {!progress?.modules.length && (
+                      <p className="col-span-full text-sm text-zinc-600">Complete a practice question to start tracking mastery by topic.</p>
+                    )}
                     {(progress?.modules.slice(0, 4) ?? []).map((mod) => (
                       <CircularProgress
                         key={mod.topic_id}
@@ -636,7 +649,7 @@ export function App() {
                 {/* Revision Schedule */}
                 <div className="rounded-xl border border-[#E5E3DC] bg-white p-5">
                   <div className="mb-3 flex items-center justify-between border-b border-[#EFECE4] pb-2.5">
-                    <h2 className="text-sm font-semibold text-zinc-900">Revision Queue</h2>
+                    <h2 className="text-sm font-semibold text-zinc-900">Revision queue</h2>
                     <button
                       type="button"
                       onClick={() => setActiveTab('revision')}
@@ -647,6 +660,9 @@ export function App() {
                   </div>
 
                   <div className="divide-y divide-[#EFECE4]">
+                    {revisionItems.length === 0 && (
+                      <p className="text-sm text-zinc-600">No reviews scheduled yet.</p>
+                    )}
                     {revisionItems.slice(0, 4).map((item) => (
                       <button
                         key={item.topic_id}
@@ -777,3 +793,4 @@ export function App() {
 }
 
 export default App;
+
