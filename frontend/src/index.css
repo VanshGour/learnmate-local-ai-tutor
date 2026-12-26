@@ -15,3 +15,93 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+
+.study {
+  --pine: #194c43;
+  --paper: #f8f7f1;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.study aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  background: #eeefe7;
+  padding-top: 30px;
+}
+.study aside > div:first-child > div:first-child,
+.study button.bg-zinc-900 {
+  background: var(--pine);
+  border-color: var(--pine);
+}
+.study aside .font-serif-editorial { font-size: 23px; }
+.study nav button { padding: 12px; font-size: 14px; }
+.study nav button[aria-current] {
+  background: #d9e6db;
+  color: #12453c;
+  box-shadow: none;
+}
+.study header {
+  padding: 28px clamp(18px, 3vw, 44px) 0;
+  max-width: 72rem;
+  width: 100%;
+  margin: 0 auto;
+  border: 0;
+  background: transparent;
+}
+.study header > div:first-child { flex-wrap: wrap; }
+.study h1, .study main h2 {
+  font-family: Newsreader, Georgia, serif;
+  letter-spacing: -.035em;
+  font-weight: 500;
+  color: #18382e;
+  line-height: 1.15;
+}
+.study h1 { font-size: clamp(32px, 3vw, 44px); }
+.study main h2 { font-size: 23px; }
+.study main { padding: 22px clamp(18px, 3vw, 44px); }
+.study main .rounded-xl.bg-white {
+  border-color: #dedfd5;
+  box-shadow: 0 2px 3px #21332105;
+}
+.study .text-xs { font-size: 13px; line-height: 1.5; }
+.study .import-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px;
+  background: var(--pine);
+  border: 0;
+}
+.study .import-panel h2 { color: #fffdf2; font-size: 26px; }
+.study .import-panel p { color: #d4e5da; margin: 5px 0 20px; }
+.study .import-panel button {
+  background: #ffffff0d;
+  border-color: #ffffff52;
+  color: white;
+  padding-inline: 5px;
+}
+.study .import-panel button svg { color: inherit; }
+.study .import-panel button:first-child { background: #ffe3a6; color: #26392e; }
+.study .import-panel button:hover { background: white; color: var(--pine); }
+.bookplate {
+  position: absolute;
+  z-index: -1;
+  right: 12px;
+  top: 6px;
+  width: 27%;
+  max-width: 165px;
+  color: #f9edd3;
+}
+.study .import-panel > div:first-child { padding-right: 25%; }
+.study button:not(:disabled) { cursor: pointer; }
+.study :focus-visible { outline: 3px solid #b4781c; outline-offset: 3px; }
+@media (max-width: 639px) {
+  .study .import-panel { padding: 18px; }
+  .study .bookplate { top: 20px; }
+  .study main .flex { min-width: 0; }
+  .study main select { max-width: 42vw; }
+  .study main div:has(> select) { flex-wrap: wrap; }
+}
