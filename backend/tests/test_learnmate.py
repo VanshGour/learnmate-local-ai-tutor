@@ -55,6 +55,10 @@ def test_chunking_and_bm25_cosine():
 
     assert round(cosine_similarity([1.0, 0.0], [1.0, 0.0]), 4) == 1.0
     assert round(cosine_similarity([1.0, 0.0], [0.0, 1.0]), 4) == 0.0
+    assert cosine_similarity([1.0, 0.0], [1.0]) == 0.0
+    assert cosine_similarity([0.0, 0.0], [1.0, 0.0]) == 0.0
+    assert compute_bm25_scores("binary search", []) == []
+    assert compute_bm25_scores("the and of", docs) == [0.0] * len(docs)
 
 
 @pytest.fixture()
