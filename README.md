@@ -58,7 +58,7 @@ ollama pull llama3.1:8b
 ollama pull nomic-embed-text
 ollama pull llama3.2-vision
 ```
-LearnMate automatically detects Ollama on `http://localhost:11434` and switches the header status badge to **Running locally**.
+LearnMate automatically detects Ollama on `http://localhost:11434` and shows the active model and **Ollama local** at the bottom of the desktop sidebar.
 
 ### Or Launch Both With One Script (Windows PowerShell)
 ```powershell
