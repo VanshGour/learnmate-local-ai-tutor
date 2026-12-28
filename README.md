@@ -37,16 +37,21 @@ flowchart LR
 
 ## Quick Start (Local Development)
 
+Use Python 3.11 and Node.js 20. Open two PowerShell terminals at the repository root, one for each service.
+
 ### 1. Start the Backend
 ```powershell
 cd backend
-.\.venv\Scripts\activate
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
 ### 2. Start the Frontend
 ```powershell
 cd frontend
+npm ci
 npm run dev
 ```
 Open `http://localhost:5173`.
