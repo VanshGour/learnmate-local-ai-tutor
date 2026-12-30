@@ -76,6 +76,9 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
+### Verify the Frontend Build
+After installing the frontend dependencies, run `npm run build` from `frontend/` to type-check the React application and create its production bundle.
+
 ## Measured Benchmarks
 Reproducible via `cd backend && python -m benchmarks.run_benchmarks`:
 
