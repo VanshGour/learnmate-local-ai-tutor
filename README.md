@@ -4,7 +4,7 @@
 
 **Live Demo:** https://learnmate-local-ai-tutor.vercel.app
 
-A privacy-first, full-stack **Personalized Local AI Tutor** built for active recall, hierarchical syllabus tracking, Hybrid RAG retrieval, and SM-2 spaced repetition — keeping all study materials and learning analytics local on your machine.
+A privacy-first, full-stack **Personalized Local AI Tutor** built for active recall, hierarchical syllabus tracking, Hybrid RAG retrieval, and SM-2 spaced repetition — with local storage and optional local inference. When an external OpenAI-compatible endpoint is configured, relevant inputs may be sent to that provider.
 
 ## Screenshots
 
