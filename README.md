@@ -70,6 +70,11 @@ LearnMate automatically detects Ollama on `http://localhost:11434` and shows the
 .\start.ps1
 ```
 
+## First Study Session
+1. Open **Study desk** and import study material or use **Paste Text** to add notes.
+2. Select a topic from **My Syllabus** and open **Practice** to answer a question.
+3. Submit your answer to receive feedback, then check **Progress** and **Revision** for your next study session.
+
 ## Running Tests
 ```powershell
 cd backend
